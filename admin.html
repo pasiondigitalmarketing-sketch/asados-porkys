@@ -48,6 +48,23 @@
   <p class="muted">Las compras registradas aquí también aparecen automáticamente como egresos de inventario. Para una compra, anota la cantidad en la unidad base y el costo total.</p>
   <div class="scroll"><table><thead><tr><th>Ingrediente</th><th>Existencia</th><th>Mínimo</th><th>Costo promedio</th><th>Registrar movimiento</th></tr></thead><tbody id="ingredientRows"></tbody></table></div>
   <h3>Receta por producto</h3>
+<div class="card" style="border:1px solid #e7d2aa">
+ <button id="openRecipeDemo" type="button" class="button secondary" onclick="showRecipeDemo()">Abrir ejemplo de costillas BBQ</button>
+ <section id="recipeDemo" hidden>
+  <h4>Ejemplo de consumo automático</h4>
+  <p>Costillas de Cerdo BBQ · Costilla de cerdo · Existencia inicial de práctica: 18 kg.</p>
+  <p class="muted">Los valores son de práctica. La simulación no cambia el inventario ni registra ventas.</p>
+  <form onsubmit="simulateRecipeDemo(event)">
+   <div class="grid">
+    <label>Gramos por porción<input id="demoRecipeGrams" class="field" type="number" min="1" max="18000" step="1" required></label>
+    <label>Porciones vendidas<input id="demoRecipePortions" class="field" type="number" min="1" max="18000" step="1" required></label>
+   </div>
+   <button type="submit" class="button green">Simular venta</button>
+   <button type="button" class="button danger" onclick="removeRecipeDemo()">Eliminar ejemplo</button>
+  </form>
+  <div id="recipeDemoResult" class="msg" role="status"></div>
+ </section>
+</div>
   <p class="muted">Agrega todos los ingredientes y sus cantidades por porción. Revisa la receta antes de activar el descuento automático.</p>
   <div class="grid">
     <label>Producto preparado<select id="recipeProduct" class="field" onchange="loadRecipeItems()"></select></label>
@@ -373,6 +390,36 @@ async function adjustIngredient(id){
  if(type==='purchase'&&!cost)return notify('Escribe el costo total de la compra para llevar la contabilidad.');
  const {error}=await db.rpc('adjust_ingredient_stock',{p_ingredient_id:id,p_quantity_change:qty,p_movement_type:type,p_total_cost_cop:cost,p_payment_method:document.getElementById('ingredientPay-'+id).value,p_note:document.getElementById('ingredientNote-'+id).value||null});
  if(error)return notify(error.message);await Promise.all([loadRecipeTools(),loadProducts(),loadSummary(),loadExpenses()]);notify('Movimiento de ingrediente guardado.');
+}
+function showRecipeDemo(){
+ const panel=document.getElementById('recipeDemo');
+ panel.hidden=false;
+ document.getElementById('openRecipeDemo').hidden=true;
+ document.getElementById('demoRecipeGrams').value=300;
+ document.getElementById('demoRecipePortions').value=2;
+ simulateRecipeDemo();
+ document.getElementById('demoRecipeGrams').focus();
+}
+function simulateRecipeDemo(event){
+ event?.preventDefault();
+ const grams=Number(document.getElementById('demoRecipeGrams').value);
+ const portions=Number(document.getElementById('demoRecipePortions').value);
+ const result=document.getElementById('recipeDemoResult');
+ const initial=18000;
+ if(!Number.isInteger(grams)||grams<1||!Number.isInteger(portions)||portions<1){
+  result.textContent='Ingresa gramos y porciones como números enteros positivos.';return;
+ }
+ const consumed=grams*portions;
+ if(consumed>initial){result.textContent='Venta simulada rechazada: necesita '+formatBaseQty(consumed,'g')+' y solo hay '+formatBaseQty(initial,'g')+'.';return;}
+ result.textContent='Venta simulada: '+portions+' × '+formatBaseQty(grams,'g')+'. Historial simulado: Costilla de cerdo, −'+formatBaseQty(consumed,'g')+'. Existencia final: '+formatBaseQty(initial-consumed,'g')+'.';
+}
+function removeRecipeDemo(){
+ const panel=document.getElementById('recipeDemo');
+ panel.querySelector('form').reset();
+ document.getElementById('recipeDemoResult').textContent='';
+ panel.hidden=true;
+ const open=document.getElementById('openRecipeDemo');
+ open.hidden=false;open.focus();
 }
 async function addRecipeItem(){
  const productId=document.getElementById('recipeProduct').value,ingredientId=document.getElementById('recipeIngredient').value,qty=Number(document.getElementById('recipeQuantity').value),p=products.find(x=>x.id===productId);
