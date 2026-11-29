@@ -62,7 +62,7 @@
   <h3>Movimientos recientes de ingredientes</h3>
   <div class="scroll"><table><thead><tr><th>Fecha</th><th>Ingrediente</th><th>Movimiento</th><th>Cantidad</th><th>Costo / nota</th></tr></thead><tbody id="ingredientMovementRows"></tbody></table></div>
 </section><section id="tab-ingresos" class="card hidden"><h2>Registrar otro ingreso</h2><p class="muted">Usa esta sección para ingresos adicionales. Las ventas del menú ya se suman automáticamente; no las registres de nuevo aquí. Para corregir un reembolso que quedó como ingreso, usa Pasar a devolución.</p><div class="grid"><label>Descripción<input id="incomeDescription" class="field" placeholder="Ej. ingreso extraordinario"></label><label>Categoría<select id="incomeCategory" class="field"><option>Otro ingreso</option><option>Ingreso adicional</option></select></label><label>Valor en pesos<input id="incomeAmount" class="field" type="number" min="1"></label><label>Forma de pago<select id="incomePayment" class="field"><option>efectivo</option><option>transferencia</option><option>tarjeta</option><option>otro</option></select></label></div><label>Nota (opcional)<input id="incomeNotes" class="field"></label><button class="button green" onclick="saveIncome()">Guardar ingreso</button><h3>Ingresos adicionales recientes</h3><div class="scroll"><table><thead><tr><th>Fecha</th><th>Descripción</th><th>Categoría</th><th>Forma de pago</th><th>Valor</th><th>Observaciones</th><th>Acciones</th></tr></thead><tbody id="incomeRows"></tbody></table></div></section>
-    <section id="tab-egresos" class="card hidden"><h2>Registrar egreso</h2><div class="grid"><label>Descripción<input id="expenseDescription" class="field" placeholder="Ej. compra de insumos"></label><label>Categoría<select id="expenseCategory" class="field"><option>Compra de inventario</option><option>Servicios</option><option>Arriendo</option><option>Nómina</option><option>Domicilios</option><option>Mantenimiento</option><option>Devoluciones</option><option>Otro</option></select></label><label>Valor en pesos<input id="expenseAmount" class="field" type="number" min="1"></label><label>Forma de pago<select id="expensePayment" class="field"><option>efectivo</option><option>transferencia</option><option>tarjeta</option><option>otro</option></select></label></div><fieldset class="grid"><legend>Periodo pagado (opcional)</legend><label>Desde<input id="expensePeriodStart" class="field" type="date"></label><label>Hasta<input id="expensePeriodEnd" class="field" type="date"></label></fieldset><label>Nota (opcional)<input id="expenseNotes" class="field"></label><button class="button" onclick="saveExpense()">Guardar egreso</button><h3>Egresos recientes</h3><div class="scroll"><table><thead><tr><th>Fecha de pago</th><th>Periodo pagado</th><th>Descripción</th><th>Categoría</th><th>Forma de pago</th><th>Valor</th><th>Observaciones</th><th>Acciones</th></tr></thead><tbody id="expenseRows"></tbody></table></div></section>
+    <section id="tab-egresos" class="card hidden"><h2>Registrar egreso</h2><div class="grid"><label>Descripción<input id="expenseDescription" class="field" placeholder="Ej. compra de insumos"></label><label>Categoría<select id="expenseCategory" class="field"><option>Compra de inventario</option><option>Servicios</option><option>Arriendo</option><option>Nómina</option><option>Domicilios</option><option>Mantenimiento</option><option>Devoluciones</option><option>Otro</option></select></label><label>Valor en pesos<input id="expenseAmount" class="field" type="number" min="1"></label><label>Forma de pago<select id="expensePayment" class="field"><option>efectivo</option><option>transferencia</option><option>tarjeta</option><option>otro</option></select></label></div><fieldset class="grid"><legend>Periodo pagado (opcional)</legend><label>Desde<input id="expensePeriodStart" class="field" type="date"></label><label>Hasta<input id="expensePeriodEnd" class="field" type="date"></label></fieldset><label>Nota (opcional)<input id="expenseNotes" class="field"></label><label>Foto del comprobante (opcional)<input id="expenseReceiptFile" class="field" type="file" accept="image/jpeg,image/png,image/webp"></label><button id="saveExpenseButton" class="button" onclick="saveExpense()">Guardar egreso</button><h3>Egresos recientes</h3><div class="scroll"><table><thead><tr><th>Fecha de pago</th><th>Periodo pagado</th><th>Descripción</th><th>Categoría</th><th>Forma de pago</th><th>Valor</th><th>Observaciones</th><th>Comprobante</th><th>Acciones</th></tr></thead><tbody id="expenseRows"></tbody></table></div></section>
   </section>
 </main>
 <dialog id="refundDialog" class="income-dialog">
@@ -79,6 +79,7 @@
     </div>
   </form>
 </dialog>
+<dialog id="expenseReceiptDialog" class="income-dialog" onclose="closeExpenseReceipt()"><h2>Comprobante del egreso</h2><img style="max-width:100%;max-height:70vh;object-fit:contain" alt="Foto del comprobante"><div class="dialog-actions"><button type="button" class="button secondary" onclick="this.closest('dialog').close()">Cerrar</button></div></dialog>
 <dialog id="expenseRemoveDialog" class="income-dialog">
  <form onsubmit="saveExpenseRemoval(event)">
   <h2>Eliminar egreso</h2>
@@ -135,7 +136,79 @@ function expensePaidPeriod(start,end){
  }
  return {period_start:start||null,period_end:end||null};
 }
-async function saveExpense(){const amount=Number(document.getElementById('expenseAmount').value),description=document.getElementById('expenseDescription').value.trim();if(!description||amount<=0)return notify('Escribe una descripción y un valor válido.');let period;try{period=expensePaidPeriod(document.getElementById('expensePeriodStart').value,document.getElementById('expensePeriodEnd').value)}catch(error){return notify(error.message)}const {error}=await db.from('expenses').insert({description,...period,category:document.getElementById('expenseCategory').value,expense_date:bogotaDate(),amount_cop:Math.round(amount),payment_method:document.getElementById('expensePayment').value,notes:document.getElementById('expenseNotes').value||null});if(error)return notify(error.message);['expenseDescription','expenseAmount','expenseNotes','expensePeriodStart','expensePeriodEnd'].forEach(id=>document.getElementById(id).value='');await Promise.all([loadExpenses(),loadSummary(),loadCashClose()]);notify('Egreso guardado.')}
+const receiptTypes=['image/jpeg','image/png','image/webp'];
+function receiptFileError(file){
+ if(!receiptTypes.includes(file.type))return 'Elige una foto JPG, PNG o WebP.';
+ if(file.size>10485760)return 'La foto debe pesar máximo 10 MB.';
+ return '';
+}
+function expenseReceiptStore(){return db.storage.from('expense-receipts');}
+async function uploadExpenseReceipt(id,file){
+ const invalid=receiptFileError(file);
+ if(invalid)throw new Error(invalid);
+ const {error}=await expenseReceiptStore().upload(id+'/receipt',file,{upsert:true,contentType:file.type,cacheControl:'0'});
+ if(error)throw new Error(error.message);
+}
+async function changeExpenseReceipt(input){
+ const file=input.files[0];
+ if(!file)return;
+ input.disabled=true;
+ try{
+  await uploadExpenseReceipt(input.dataset.expenseId,file);
+  notify('Foto del comprobante guardada.');
+ }catch(error){notify('No se pudo guardar la foto. '+error.message);}
+ finally{input.value='';input.disabled=false;}
+}
+let expenseReceiptPreview;
+async function viewExpenseReceipt(button){
+ button.disabled=true;
+ try{
+  const {data,error}=await expenseReceiptStore().download(button.dataset.expenseId+'/receipt');
+  if(error||!data)return notify('No se pudo abrir el comprobante. Si aún no lo adjuntaste, elige una foto.');
+  const dialog=document.getElementById('expenseReceiptDialog');
+  if(expenseReceiptPreview)URL.revokeObjectURL(expenseReceiptPreview);
+  expenseReceiptPreview=URL.createObjectURL(data);
+  dialog.querySelector('img').src=expenseReceiptPreview;
+  if(!dialog.open)dialog.showModal();
+ }catch{notify('No se pudo abrir el comprobante.');}
+ finally{button.disabled=false;}
+}
+function closeExpenseReceipt(){
+ if(expenseReceiptPreview)URL.revokeObjectURL(expenseReceiptPreview);
+ expenseReceiptPreview=null;
+ document.querySelector('#expenseReceiptDialog img').removeAttribute('src');
+}
+function expenseReceiptControls(id){
+ const safe=esc(id);
+ return '<button type="button" class="button secondary action-button" data-expense-id="'+safe+'" onclick="viewExpenseReceipt(this)">Ver foto</button>'+
+ '<label style="display:block;margin-top:5px">Adjuntar o cambiar foto<input class="field" type="file" accept="image/jpeg,image/png,image/webp" data-expense-id="'+safe+'" onchange="changeExpenseReceipt(this)"></label>';
+}
+async function saveExpense(){
+ const description=document.getElementById('expenseDescription').value.trim();
+ const amount=Number(document.getElementById('expenseAmount').value);
+ if(!description||!Number.isSafeInteger(amount)||amount<=0)return notify('Escribe una descripción y un valor válido.');
+ const photo=document.getElementById('expenseReceiptFile').files[0];
+ if(photo&&receiptFileError(photo))return notify(receiptFileError(photo));
+ let period;
+ try{period=expensePaidPeriod(document.getElementById('expensePeriodStart').value,document.getElementById('expensePeriodEnd').value);}
+ catch(error){return notify(error.message);}
+ const button=document.getElementById('saveExpenseButton');
+ if(button.disabled)return;
+ button.disabled=true;
+ try{
+  const {data,error}=await db.from('expenses').insert({
+   description,...period,category:document.getElementById('expenseCategory').value,
+   expense_date:bogotaDate(),amount_cop:amount,payment_method:document.getElementById('expensePayment').value,
+   notes:document.getElementById('expenseNotes').value.trim()||null
+  }).select('id').single();
+  if(error)return notify(error.message);
+  for(const id of ['expenseDescription','expenseAmount','expenseNotes','expensePeriodStart','expensePeriodEnd','expenseReceiptFile'])document.getElementById(id).value='';
+  let receiptError='';
+  if(photo){try{await uploadExpenseReceipt(data.id,photo);}catch(error){receiptError=error.message;}}
+  await Promise.all([loadExpenses(),loadSummary(),loadCashClose()]);
+  notify(receiptError?'Egreso guardado. Adjunta la foto desde su fila. '+receiptError:photo?'Egreso y comprobante guardados.':'Egreso guardado.');
+ }finally{button.disabled=false;}
+}
 async function saveIncome(){const amount=Number(document.getElementById('incomeAmount').value),description=document.getElementById('incomeDescription').value.trim();if(!description||amount<=0)return notify('Escribe una descripción y un valor válido.');const {error}=await db.from('other_income').insert({description,category:document.getElementById('incomeCategory').value,income_date:bogotaDate(),amount_cop:Math.round(amount),payment_method:document.getElementById('incomePayment').value,notes:document.getElementById('incomeNotes').value||null});if(error)return notify(error.message);['incomeDescription','incomeAmount','incomeNotes'].forEach(id=>document.getElementById(id).value='');await Promise.all([loadIncomes(),loadSummary()]);notify('Ingreso guardado.')}
 function expenseIsLinked(expense){
  return expense.refunded_sale_id || expense.category==='Compra de inventario';
@@ -220,13 +293,13 @@ async function saveExpenseRemoval(event){
 async function loadExpenses(){
  const {data,error}=await db.from('expenses').select('*').order('expense_date',{ascending:false}).order('created_at',{ascending:false}).limit(40);
  const rows=document.getElementById('expenseRows');
- if(error){rows.innerHTML='<tr><td colspan="8">No se pudieron cargar los egresos.</td></tr>';return;}
+ if(error){rows.innerHTML='<tr><td colspan="9">No se pudieron cargar los egresos.</td></tr>';return;}
  rows.innerHTML=(data||[]).map(e=>{
   const action=expenseIsLinked(e)?'<small class="muted">Movimiento vinculado</small>':
    '<button type="button" class="button secondary action-button" data-expense-id="'+esc(e.id)+'" onclick="editExpense(this.dataset.expenseId)">Modificar</button> '+
    '<button type="button" class="button danger action-button" data-expense-id="'+esc(e.id)+'" data-expense-label="'+esc(e.description+' · '+money(e.amount_cop))+'" onclick="openExpenseRemoval(this)">Eliminar</button>';
-  return '<tr><td>'+esc(e.expense_date)+'</td><td>'+(e.period_start?esc(e.period_start)+' al '+esc(e.period_end):'—')+'</td><td>'+esc(e.description)+'</td><td>'+esc(e.category)+'</td><td>'+esc(e.payment_method)+'</td><td>'+money(e.amount_cop)+'</td><td style="white-space:pre-wrap">'+esc(e.notes?.trim()||'—')+'</td><td>'+action+'</td></tr>';
- }).join('')||'<tr><td colspan="8">Aún no hay egresos.</td></tr>';
+  return '<tr><td>'+esc(e.expense_date)+'</td><td>'+(e.period_start?esc(e.period_start)+' al '+esc(e.period_end):'—')+'</td><td>'+esc(e.description)+'</td><td>'+esc(e.category)+'</td><td>'+esc(e.payment_method)+'</td><td>'+money(e.amount_cop)+'</td><td style="white-space:pre-wrap">'+esc(e.notes?.trim()||'—')+'</td><td>'+expenseReceiptControls(e.id)+'</td><td>'+action+'</td></tr>';
+ }).join('')||'<tr><td colspan="9">Aún no hay egresos.</td></tr>';
 }
 async function moveIncomeToRefund(button){
  const id=button.dataset.incomeId;
