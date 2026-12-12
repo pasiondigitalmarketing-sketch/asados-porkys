@@ -21,7 +21,7 @@
   <section class="hero"><img src="logo-porkys.png" alt="Logo de Asados Porky's"><div><h1>Punto de venta</h1><p>Selecciona los productos y cobra el total del pedido.</p></div></section>
   <div class="layout">
    <section class="card products-section"><div class="toolbar"><h2 style="margin:0">Productos</h2><input id="search" class="field" type="search" placeholder="Buscar producto" aria-label="Buscar producto"></div><div id="categories" class="categories" aria-label="Categorías"></div><div id="products" class="product-grid" aria-live="polite"></div></section>
-   <aside class="card cart"><h2>🛒 Pedido</h2><div id="cartRows"></div><div class="total"><span>Total</span><span id="total">$0</span></div><div class="payment"><label for="payment">Forma de pago</label><select id="payment" class="field"><option value="efectivo">Efectivo</option><option value="transferencia">Transferencia</option><option value="tarjeta">Tarjeta</option><option value="otro">Otro</option></select></div><button id="charge" class="button green" style="width:100%" type="button" disabled>Cobrar y guardar venta</button><p class="hint">Al guardar, la venta aparece en el administrador y se actualiza el inventario.</p></aside>
+   <aside class="card cart"><h2>🛒 Pedido</h2><div id="cartRows"></div><div class="total"><span>Total</span><span id="total">$0</span></div><div class="payment"><label for="payment">Forma de pago</label><select id="payment" class="field"><option value="efectivo">Efectivo</option><option value="transferencia">Transferencia</option><option value="tarjeta">Tarjeta</option><option value="otro">Otro</option></select></div><button id="charge" class="button green" style="width:100%" type="button" disabled>Enviar pedido para verificar</button><p class="hint">El pedido quedará pendiente en el administrador. Al confirmarlo, se registra la venta y se actualiza el inventario.</p></aside>
   </div>
  </section>
  <div id="toast" class="msg hidden" role="status" aria-live="polite"></div>
@@ -72,7 +72,7 @@ async function signOut(){cart={};await db.auth.signOut();byId('app').classList.a
 async function chargeSale(){
  const items=Object.entries(cart).map(([product_id,quantity])=>({product_id,quantity}));if(!items.length)return;
  const button=byId('charge');if(button.disabled)return;button.disabled=true;
- try{const {error}=await db.rpc('record_pos_sale',{p_items:items,p_payment_method:byId('payment').value,p_notes:null});if(error){showToast(error.message);return}cart={};await Promise.all([loadProducts()]);showToast('Venta guardada. Se actualizó el inventario del administrador.')}finally{button.disabled=!Object.keys(cart).length}
+ try{const {error}=await db.rpc('create_pos_pending_sale',{p_items:items,p_payment_method:byId('payment').value});if(error){showToast(error.message);return}cart={};renderCart();showToast('Pedido enviado a Pedidos de la página para verificar.')}finally{button.disabled=!Object.keys(cart).length}
 }
 async function init(){
  if(!window.PORKYS_SUPABASE_URL||!window.PORKYS_SUPABASE_ANON_KEY||!window.supabase?.createClient){byId('setupWarning').classList.remove('hidden');byId('loginCard').classList.add('hidden');return}
