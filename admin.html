@@ -13,7 +13,7 @@
 </style>
 </head>
 <body>
-<header><b>🐷 ASADOS <span>PORKY'S</span> · Administración</b><button id="logout" class="button secondary hidden" onclick="signOut()">Salir</button></header>
+<header><b>🐷 ASADOS <span>PORKY'S</span> · Administración</b><div style="display:flex;align-items:center;gap:8px"><a class="button green" href="caja.html" target="_blank" rel="noopener" style="text-decoration:none">Abrir caja independiente</a><button id="logout" class="button secondary hidden" onclick="signOut()">Salir</button></div></header>
 <main>
   <section id="setupWarning" class="card hidden"><h2>Falta conectar la base de datos</h2><p>Configura la URL del proyecto y su clave pública en <code>config.js</code>. Nunca pongas aquí la clave secreta del proyecto.</p></section>
   <section id="loginCard" class="card"><h2>Acceso de administrador</h2><p class="muted">Ingresa con la cuenta autorizada para Asados Porky's.</p><label>Correo</label><input class="field" id="email" type="email" autocomplete="username"><label>Contraseña</label><input class="field" id="password" type="password" autocomplete="current-password"><button class="button" onclick="signIn()">Entrar</button><p id="loginError" class="msg hidden"></p><button class="button secondary" type="button" onclick="requestPasswordReset()">Enviar enlace para cambiar contraseña</button><p id="resetRequestMsg" class="msg hidden"></p></section>
