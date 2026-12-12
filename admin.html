@@ -824,11 +824,22 @@ async function saveSaleRefund(event){
   button.disabled=false;
  }
 }
+async function voidSale(id){
+ const sale=receiptSales[id];if(!sale)return;
+ const reason=prompt('Motivo para anular esta venta (por ejemplo: pedido de prueba o error de digitación):');
+ if(reason===null)return;
+ if(!reason.trim())return notify('Escribe el motivo de la anulación.');
+ if(!confirm('La venta dejará de contar en los informes y sus productos volverán al inventario. El registro quedará guardado como anulado. ¿Continuar?'))return;
+ const {error}=await db.rpc('void_confirmed_sale',{p_sale_id:id,p_reason:reason.trim()});
+ if(error)return notify(error.message);
+ await Promise.all([loadSummary(),loadCashClose(),loadProducts(),loadRecipeTools()]);
+ notify('Venta anulada; se corrigieron los informes y el inventario.');
+}
 function saleRefundAction(sale){
  const refund=Array.isArray(sale.refund)?sale.refund[0]:sale.refund;
  if(refund)return '<br><span class="pill no">Devuelta</span><br><small>'+esc(refund.expense_date)+' · '+esc(refund.notes)+'</small>';
  if(Number(sale.total_cop)<=0)return '';
- return '<br><button type="button" class="button danger" onclick="openSaleRefund(this.dataset.saleId)" data-sale-id="'+esc(sale.id)+'">Generar reembolso</button>';
+ return '<br><button type="button" class="button danger" onclick="openSaleRefund(this.dataset.saleId)" data-sale-id="'+esc(sale.id)+'">Generar reembolso</button><br><button type="button" class="button secondary" onclick="voidSale(this.dataset.saleId)" data-sale-id="'+esc(sale.id)+'">Anular venta / error</button>';
 }
 async function loadSummary(){
  if(!db)return;const from=document.getElementById('reportStart').value,to=document.getElementById('reportEnd').value;if(!from||!to||from>to)return;
@@ -838,7 +849,7 @@ async function loadSummary(){
   db.from('expenses').select('amount_cop,category').gte('expense_date',from).lte('expense_date',to),
   db.from('sale_items').select('product_name,quantity,line_total_cop,sale_id,sales!inner(status,confirmed_at)').eq('sales.status','confirmed').gte('sales.confirmed_at',start).lte('sales.confirmed_at',end),
   db.from('other_income').select('amount_cop,category').gte('income_date',from).lte('income_date',to),
-  db.from('ingredient_movements').select('quantity_change,unit_cost_cop').eq('movement_type','sale').gte('created_at',start).lte('created_at',end)
+  db.from('ingredient_movements').select('quantity_change,unit_cost_cop,sales!inner(status)').eq('movement_type','sale').eq('sales.status','confirmed').gte('created_at',start).lte('created_at',end)
  ]);
  const {income:otherIncome,refunds:legacyRefunds}=splitIncome(extraIncome);
  const sumAmounts=rows=>rows.reduce((total,row)=>total+Number(row.amount_cop),0);
