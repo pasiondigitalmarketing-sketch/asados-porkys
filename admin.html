@@ -642,7 +642,7 @@ function renderPorkysDashboard(months,moves){
   const icons={'Nómina':'👥','Arriendo':'🏠','Servicios':'💡','Compra de inventario':'📦','Devoluciones':'↩️','Domicilios':'🛵'};
   content.innerHTML='<p class="finance-period">'+esc(monthName(month.mes))+'</p><div class="finance-kpis">'+metrics.map(([label,value])=>'<div><span>'+label+'</span><strong>'+value+'</strong></div>').join('')+'</div>'+
    '<div class="finance-split"><section><h5>Ingresos y ventas</h5><div class="finance-income">'+income.map(([icon,label,value])=>'<article><span aria-hidden="true">'+icon+'</span><div>'+label+'</div><strong>'+currency(value)+'</strong><small>'+percentage(month.entradas?value/month.entradas:null)+' del total</small></article>').join('')+'</div></section>'+
-   '<section><h5>Gastos y compras</h5><div class="finance-expenses">'+([...expenses].sort((a,b)=>b[1]-a[1]).map(([name,value])=>'<article><span aria-hidden="true">'+(icons[name]||'🧾')+'</span><div>'+esc(name)+'<strong>'+currency(value)+'</strong></div></article>').join('')||'<p class="muted">Sin salidas registradas en este mes.</p>')+ '</div></section></div>'+renderFinanceCharts(month,moves,expenses);
+   '<section><h5>Gastos y compras</h5><div class="finance-expenses">'+([...expenses].sort((a,b)=>b[1]-a[1]).map(([name,value])=>'<article><span aria-hidden="true">'+(icons[name]||'🧾')+'</span><div>'+esc(name)+'<strong>'+currency(value)+'</strong></div></article>').join('')||'<p class="muted">Sin salidas registradas en este mes.</p>')+ '</div></section></div>'+renderFinanceCharts(month.mes,moves,expenses);
  }
  for(const month of months){
   const button=document.createElement('button');
